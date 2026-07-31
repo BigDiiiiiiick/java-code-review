@@ -50,7 +50,7 @@ def cmd_scan(args):
     from .reporters.text_reporter import generate_text_report, generate_summary_json
     from .reporters.json_reporter import output_json as output_json_report
     from .false_positives import load_rules, filter_issues
-    from .vcs import get_changed_files, get_staged_files
+    from .vcs import get_changed_files, get_staged_files, get_changed_lines
 
     # 确保配置已加载
     load_config()
@@ -93,13 +93,28 @@ def cmd_scan(args):
     # 去重
     files = list(dict.fromkeys(files))
 
+    # 构建行级 diff 信息（仅 --changed/--since 且非 --full-file 时启用）
+    changed_lines_map = None
+    if not getattr(args, 'full_file', False) and (args.changed or args.since):
+        from .vcs import get_changed_lines as gcl
+        changed_lines_map = {}
+        for f in files:
+            lines = gcl(f, base_ref=args.since if args.since else None,
+                       vcs_override=args.vcs)
+            if lines is not None:
+                changed_lines_map[f] = lines
+        if changed_lines_map and not args.quiet:
+            total_lines = sum(len(v) for v in changed_lines_map.values())
+            print(f'📐 行级 diff 过滤已启用: {len(changed_lines_map)} 个文件的 {total_lines} 行变更相关行')
+
     # 运行正则引擎
     issues = []
     stats = {'total_files': len(files), 'checked_files': 0,
              'skipped_files': 0, 'total_issues': 0}
 
     if not args.ast_only:
-        issues, stats = analyze_files(files, parallel=not args.no_parallel)
+        issues, stats = analyze_files(files, parallel=not args.no_parallel,
+                                      changed_lines_map=changed_lines_map)
 
     # 运行 AST 引擎
     if args.with_ast or args.ast_only:
@@ -238,7 +253,7 @@ def _diff_issues(issues, baseline_path, quiet=False):
 
 def cmd_check(args):
     """提交前检查（VCS 自动检测 + 阻断模式）"""
-    from .vcs import detect_vcs, get_changed_files
+    from .vcs import detect_vcs, get_changed_files, get_changed_lines
     from .config import load_config
     from .checkers.dispatcher import analyze_files
     from .false_positives import load_rules, filter_issues
@@ -265,7 +280,22 @@ def cmd_check(args):
 
         print(f'📂 变更文件: {len(files)} 个')
 
-    issues, stats = analyze_files(files, parallel=True)
+    # 构建行级 diff 信息（非 --full-file 时启用）
+    changed_lines_map = None
+    if not getattr(args, 'full_file', False) and files:
+        from .vcs import get_changed_lines as gcl
+        changed_lines_map = {}
+        for f in files:
+            lines = gcl(f, base_ref=args.since if hasattr(args, 'since') and args.since else None,
+                       vcs_override=getattr(args, 'vcs', None))
+            if lines is not None:
+                changed_lines_map[f] = lines
+        if changed_lines_map:
+            total_lines = sum(len(v) for v in changed_lines_map.values())
+            print(f'📐 行级 diff 过滤已启用: {len(changed_lines_map)} 个文件的 {total_lines} 行变更相关行')
+
+    issues, stats = analyze_files(files, parallel=True,
+                                  changed_lines_map=changed_lines_map)
 
     # AST
     if args.with_ast:
@@ -552,6 +582,8 @@ def _add_scan_args(parser):
                         help='检查相对于 REF 的变更文件')
     parser.add_argument('--staged', action='store_true',
                         help='检查 VCS 暂存区的变更文件')
+    parser.add_argument('--full-file', action='store_true',
+                        help='禁用行级 diff 过滤，扫描整个文件（仅在 --changed/--since 时有效）')
     parser.add_argument('--with-ast', action='store_true',
                         help='同时运行 AST 引擎（PMD + SpotBugs）')
     parser.add_argument('--ast-only', action='store_true',

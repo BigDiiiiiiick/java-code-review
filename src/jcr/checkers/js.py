@@ -20,6 +20,8 @@ class JsChecker(BaseChecker):
 
     def _check_variable_names(self):
         for i, line in enumerate(self.lines):
+            if not self.is_relevant_line(i + 1):
+                continue
             stripped = line.strip()
             if stripped.startswith('//') or stripped.startswith('/*') or stripped.startswith('*'):
                 continue
@@ -31,6 +33,8 @@ class JsChecker(BaseChecker):
     def _check_commented_code(self):
         consecutive_comments = 0
         for i, line in enumerate(self.lines):
+            if not self.is_relevant_line(i + 1):
+                continue
             stripped = line.strip()
             if COMMENTED_CODE_RE.search(stripped):
                 consecutive_comments += 1

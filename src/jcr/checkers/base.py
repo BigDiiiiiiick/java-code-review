@@ -9,13 +9,30 @@ from ..issue import get_template
 class BaseChecker:
     """检查器基类，提供通用的 add_issue 方法"""
 
-    def __init__(self, filepath, lines, content):
+    def __init__(self, filepath, lines, content, changed_lines=None):
         self.filepath = filepath
         self.lines = lines
         self.content = content
         self.ext = Path(filepath).suffix.lower()
         self.filename = Path(filepath).name
         self.issues = []
+        self.changed_lines = changed_lines  # set[int] or None
+
+    def is_relevant_line(self, line_num):
+        """判断某行是否在变更范围内
+
+        changed_lines 为 None 时始终返回 True（全量扫描模式）。
+        changed_lines 有值时仅在集合内才返回 True（行级过滤模式）。
+
+        Args:
+            line_num: 1-indexed 行号
+
+        Returns:
+            bool
+        """
+        if self.changed_lines is None:
+            return True
+        return line_num in self.changed_lines
 
     def add_issue(self, issue_id, line_num, extra=''):
         """添加一个检查问题

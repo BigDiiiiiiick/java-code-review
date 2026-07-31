@@ -95,6 +95,8 @@ class JavaChecker(BaseChecker):
 
         # 方法声明级别的检查
         for i, line in enumerate(self.lines):
+            if not self.is_relevant_line(i + 1):
+                continue
             stripped = line.strip()
             m = re.search(
                 r'\b(public|protected|private)\s+'
@@ -131,6 +133,8 @@ class JavaChecker(BaseChecker):
 
     def _check_empty_catch(self):
         for i, line in enumerate(self.lines):
+            if not self.is_relevant_line(i + 1):
+                continue
             stripped = line.strip()
             if stripped.startswith('catch') and '{' in stripped:
                 catch_lines = []
@@ -164,6 +168,8 @@ class JavaChecker(BaseChecker):
             # 确保 MAPPER_IMPORT_RE 已初始化
             jcr_config.load_config()
             for i, line in enumerate(self.lines):
+                if not self.is_relevant_line(i + 1):
+                    continue
                 if jcr_config.MAPPER_IMPORT_RE and jcr_config.MAPPER_IMPORT_RE.search(line):
                     self.add_issue('controller_import_mapper', i + 1,
                                    f'Controller 直接导入 Mapper: {line.strip()}')
@@ -188,6 +194,8 @@ class JavaChecker(BaseChecker):
 
     def _check_return_null(self):
         for i, line in enumerate(self.lines):
+            if not self.is_relevant_line(i + 1):
+                continue
             stripped = line.strip()
             if stripped.startswith('//') or stripped.startswith('/*') or stripped.startswith('*'):
                 continue
@@ -197,12 +205,16 @@ class JavaChecker(BaseChecker):
 
     def _check_system_out(self):
         for i, line in enumerate(self.lines):
+            if not self.is_relevant_line(i + 1):
+                continue
             if SYSTEM_OUT_RE.search(line):
                 self.add_issue('system_out_print', i + 1,
                                f'使用 System.out/err: {line.strip()}')
 
     def _check_hardcoded_values(self):
         for i, line in enumerate(self.lines):
+            if not self.is_relevant_line(i + 1):
+                continue
             stripped = line.strip()
             m = re.search(r'(?<![=\-+*/<>&|!(])\s(\d{3,})\s*(?![a-zA-Z0-9_])', stripped)
             if m and not stripped.startswith('//') and not stripped.startswith('*'):
@@ -216,6 +228,8 @@ class JavaChecker(BaseChecker):
         consecutive_comment_lines = 0
 
         for i, line in enumerate(self.lines):
+            if not self.is_relevant_line(i + 1):
+                continue
             stripped = line.strip()
 
             if stripped.startswith('/*'):
@@ -235,6 +249,8 @@ class JavaChecker(BaseChecker):
         cfg = jcr_config.load_config()
         excluded = set(cfg.get('excluded_short_names', self.EXCLUDED_SHORT_NAMES))
         for i, line in enumerate(self.lines):
+            if not self.is_relevant_line(i + 1):
+                continue
             stripped = line.strip()
             if stripped.startswith('//') or stripped.startswith('*') or stripped.startswith('import'):
                 continue

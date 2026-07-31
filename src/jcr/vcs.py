@@ -205,6 +205,133 @@ def _get_svn_changed(base_ref=None):
     return _filter_supported(files)
 
 
+def get_changed_lines(filepath, base_ref=None, vcs_override=None, context=3):
+    """获取指定文件在 VCS 中的变更行号集合
+
+    解析 unified diff 输出，提取新增/修改行的行号，并扩展 context 上下文。
+    用于行级 diff 过滤：checker 仅对变更行 ± context 范围内的行做行级检查。
+
+    Args:
+        filepath: 文件路径（相对于工作目录或绝对路径）
+        base_ref: Git/SVN 基准 ref，默认 HEAD（Git）或本地修改（SVN）
+        vcs_override: 手动指定 VCS 类型
+        context: 变更行附近的上下文行数，默认 3
+
+    Returns:
+        set[int]: 变更行号集合（1-indexed），失败或文件未变更时返回 None
+                  None 语义：回退到全量扫描
+    """
+    vcs = vcs_override or detect_vcs()
+    if vcs is None:
+        return None
+
+    cwd = os.getcwd()
+    try:
+        if vcs == 'git':
+            return _parse_git_diff_lines(filepath, base_ref, cwd, context)
+        elif vcs == 'svn':
+            return _parse_svn_diff_lines(filepath, base_ref, cwd, context)
+    except Exception:
+        pass
+
+    return None
+
+
+def _parse_hunk_line_ranges(hunk_header):
+    """解析 unified diff hunk header: '@@ -old_start,old_count +new_start,new_count @@'
+
+    Returns:
+        (new_start: int, new_count: int) 或 None
+    """
+    import re
+    m = re.search(r'@@\s+-\d+(?:,\d+)?\s+\+(\d+)(?:,(\d+))?\s+@@', hunk_header)
+    if m:
+        start = int(m.group(1))
+        count = int(m.group(2)) if m.group(2) else 1
+        return start, count
+    return None
+
+
+def _parse_git_diff_lines(filepath, base_ref, cwd, context):
+    """Git: 解析 diff 输出获取变更行号"""
+    ref = base_ref or 'HEAD'
+    result = subprocess.run(
+        ['git', 'diff', ref, '--', filepath],
+        capture_output=True, text=True, cwd=cwd, timeout=30
+    )
+    return _parse_unified_diff(result.stdout, context)
+
+
+def _parse_svn_diff_lines(filepath, base_ref, cwd, context):
+    """SVN: 解析 diff 输出获取变更行号"""
+    if base_ref:
+        result = subprocess.run(
+            ['svn', 'diff', '-r', f'{base_ref}:HEAD', '--', filepath],
+            capture_output=True, text=True, cwd=cwd, timeout=30
+        )
+    else:
+        result = subprocess.run(
+            ['svn', 'diff', '--', filepath],
+            capture_output=True, text=True, cwd=cwd, timeout=30
+        )
+    return _parse_unified_diff(result.stdout, context)
+
+
+def _parse_unified_diff(diff_text, context):
+    """解析 unified diff 文本，提取新增/修改行的行号
+
+    只关注新增行（+）和上下文行（空格前缀），忽略删除行（-）。
+    最终结果扩展 ±context 行。
+
+    Returns:
+        set[int] 或 None
+    """
+    if not diff_text or not diff_text.strip():
+        return None
+
+    changed_lines = set()
+    lines = diff_text.split('\n')
+    current_new_start = 0
+    current_new_line = 0
+
+    for line in lines:
+        if line.startswith('@@'):
+            parsed = _parse_hunk_line_ranges(line)
+            if parsed:
+                current_new_start = parsed[0]
+                current_new_line = current_new_start
+            continue
+
+        if current_new_start == 0:
+            continue
+
+        ch = line[0] if line else ''
+        if ch == '+':
+            changed_lines.add(current_new_line)
+            current_new_line += 1
+        elif ch == '-':
+            # 删除行不计入新文件行号
+            pass
+        elif ch == ' ':
+            current_new_line += 1
+        # 其他行（如 \ No newline）跳过
+
+    if not changed_lines:
+        return None
+
+    # 扩展 context 上下文行
+    if context > 0:
+        expanded = set()
+        for ln in changed_lines:
+            for offset in range(-context, context + 1):
+                neighbor = ln + offset
+                if neighbor > 0:
+                    expanded.add(neighbor)
+        return expanded
+
+    return changed_lines
+
+
 def _get_svn_status_fallback(include_unversioned=False):
     """通过 svn status 获取修改文件
 

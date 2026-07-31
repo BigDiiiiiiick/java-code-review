@@ -50,11 +50,12 @@ def get_checker(filepath):
     return CHECKER_MAP.get(ext)
 
 
-def analyze_file(filepath):
+def analyze_file(filepath, changed_lines=None):
     """分析单个文件，返回问题列表
 
     Args:
         filepath: 文件路径
+        changed_lines: 可选，变更行号集合（set[int]），用于行级过滤
 
     Returns:
         list[dict]: 问题列表
@@ -77,17 +78,18 @@ def analyze_file(filepath):
     if checker_cls is None:
         return []
 
-    checker = checker_cls(filepath, lines, content)
+    checker = checker_cls(filepath, lines, content, changed_lines=changed_lines)
     return checker.check()
 
 
-def analyze_files(filepaths, parallel=True, show_progress=True):
+def analyze_files(filepaths, parallel=True, show_progress=True, changed_lines_map=None):
     """批量分析文件
 
     Args:
         filepaths: 文件路径列表
         parallel: 是否启用并行处理（文件数 > 10 时自动启用）
         show_progress: 是否显示进度
+        changed_lines_map: 可选，{filepath: set[int]} 映射，用于行级过滤
 
     Returns:
         (all_issues: list, stats: dict)
@@ -127,7 +129,11 @@ def analyze_files(filepaths, parallel=True, show_progress=True):
             _sys.stderr.flush()
 
         with ThreadPoolExecutor(max_workers=min(8, total)) as executor:
-            future_map = {executor.submit(analyze_file, fp): fp for fp in valid_files}
+            future_map = {
+                executor.submit(analyze_file, fp,
+                    changed_lines_map.get(fp) if changed_lines_map else None): fp
+                for fp in valid_files
+            }
             for future in as_completed(future_map):
                 checked += 1
                 issues = future.result()
@@ -148,7 +154,8 @@ def analyze_files(filepaths, parallel=True, show_progress=True):
                 import sys as _sys
                 _sys.stderr.write(f'\r🔍 扫描中... {checked}/{total}')
                 _sys.stderr.flush()
-            issues = analyze_file(fp)
+            changed_ls = changed_lines_map.get(fp) if changed_lines_map else None
+            issues = analyze_file(fp, changed_lines=changed_ls)
             all_issues.extend(issues)
 
         if show_progress and total > 5:

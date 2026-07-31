@@ -20,12 +20,16 @@ class HtmlChecker(BaseChecker):
 
     def _check_th_utext(self):
         for i, line in enumerate(self.lines):
+            if not self.is_relevant_line(i + 1):
+                continue
             if TH_UTEXT_RE.search(line):
                 self.add_issue('html_th_utext', i + 1,
                                f'使用 th:utext 存在 XSS 风险: {line.strip()}')
 
     def _check_inline_events(self):
         for i, line in enumerate(self.lines):
+            if not self.is_relevant_line(i + 1):
+                continue
             if INLINE_EVENT_RE.search(line):
                 self.add_issue('inline_event_handler', i + 1,
                                f'内联事件处理器: {line.strip()}')
