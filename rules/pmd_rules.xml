@@ -1,0 +1,97 @@
+<?xml version="1.0"?>
+<ruleset name="CodeReview"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0
+                             https://pmd.sourceforge.net/ruleset_2_0_0.xsd">
+    <description>
+        通用 Java 代码审查规则（AST 级静态分析）
+        配合 precheck.py 使用 — 排除与正则引擎重复的规则。
+        适用：Java 8+
+    </description>
+
+    <!-- ============================================================
+         最佳实践 (Best Practices)
+         映射: 维度4(异常处理) + 维度6(最佳实践)
+         ============================================================ -->
+    <rule ref="category/java/bestpractices.xml">
+        <!-- precheck.py 已覆盖 -->
+        <exclude name="SystemPrintln"/>
+        <exclude name="AvoidPrintStackTrace"/>
+        <!-- 过于严格，项目可能大量使用 -->
+        <exclude name="JUnitAssertionsShouldIncludeMessage"/>
+        <exclude name="JUnitTestsShouldIncludeAssert"/>
+        <exclude name="UseVarargs"/>
+        <!-- 项目使用 Lombok，不需要手动生成 -->
+        <exclude name="UnusedPrivateMethod"/>
+    </rule>
+
+    <!-- ============================================================
+         代码风格 (Code Style)
+         映射: 维度1(规范检查)
+         ============================================================ -->
+    <rule ref="category/java/codestyle.xml">
+        <!-- precheck.py 已覆盖 -->
+        <exclude name="ShortVariable"/>
+        <exclude name="ShortClassName"/>
+        <exclude name="LongVariable"/>
+        <!-- 过于严格 -->
+        <exclude name="OnlyOneReturn"/>
+        <exclude name="MethodArgumentCouldBeFinal"/>
+        <exclude name="LocalVariableCouldBeFinal"/>
+        <!-- 项目使用 Lombok @Data -->
+        <exclude name="CommentDefaultAccessModifier"/>
+        <exclude name="DefaultPackage"/>
+    </rule>
+
+    <!-- ============================================================
+         设计 (Design)
+         映射: 维度1(规范检查) + 维度10(性能)
+         ============================================================ -->
+    <rule ref="category/java/design.xml">
+        <!-- LawOfDemeter 在大型项目里过于严格 -->
+        <exclude name="LawOfDemeter"/>
+        <!-- 不需要为每个Exception类定义SerialVersionUID -->
+        <exclude name="ImmutableField"/>
+        <exclude name="SingularField"/>
+        <!-- 项目可能有合法的宽松设计 -->
+        <exclude name="ExcessiveImports"/>
+        <exclude name="TooManyMethods"/>
+    </rule>
+
+    <!-- ============================================================
+         错误倾向 (Error Prone)
+         映射: 维度9(逻辑错误)
+         ============================================================ -->
+    <rule ref="category/java/errorprone.xml">
+        <!-- precheck.py 已覆盖 -->
+        <exclude name="EmptyCatchBlock"/>
+        <exclude name="AvoidDuplicateLiterals"/>
+        <!-- 由开发者自行判断的实例 -->
+        <exclude name="BeanMembersShouldSerialize"/>
+        <exclude name="MissingSerialVersionUID"/>
+        <!-- Lombok 处理了 -->
+        <exclude name="NonSerializableClass"/>
+    </rule>
+
+    <!-- ============================================================
+         性能 (Performance)
+         映射: 维度10(严重性能)
+         ============================================================ -->
+    <rule ref="category/java/performance.xml">
+        <!-- Lombok @Data 已经生成了 equals/hashcode -->
+        <exclude name="AvoidInstantiatingObjectsInLoops"/>
+    </rule>
+
+    <!-- ============================================================
+         安全 (Security)
+         映射: 维度5(安全检查)
+         ============================================================ -->
+    <rule ref="category/java/security.xml"/>
+
+    <!-- ============================================================
+         文档 (Documentation)
+         不启用 — 文档规范由团队标准定义
+         ============================================================ -->
+    <!-- <rule ref="category/java/documentation.xml"/> -->
+</ruleset>

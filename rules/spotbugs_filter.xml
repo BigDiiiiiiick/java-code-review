@@ -1,0 +1,62 @@
+<FindBugsFilter>
+    <!-- SpotBugs 通用过滤配置
+         配合 precheck.py 使用 -- precheck.py 已覆盖的检查项不再报告 -->
+
+    <!-- =========================================
+         排除 Lombok 生成的代码模式
+         ========================================= -->
+    <Match>
+        <Or>
+            <Method name="canEqual"/>
+            <Method name="equals" params="java.lang.Object"/>
+            <Method name="hashCode"/>
+            <Method name="toString"/>
+        </Or>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_WOULD_HAVE_BEEN_A_NPE"/>
+    </Match>
+
+    <!-- =========================================
+         排除 DTO/POJO 的 "暴露内部表示" 告警
+         getter 返回 mutable 对象在 POJO 中是正常模式
+         ========================================= -->
+    <Match>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+    </Match>
+
+    <!-- =========================================
+         排除 "方法忽略异常返回值" — precheck.py 已覆盖异常处理
+         ========================================= -->
+    <Match>
+        <Bug pattern="RV_RETURN_VALUE_IGNORED_BAD_PRACTICE"/>
+    </Match>
+
+    <!-- =========================================
+         以下 Bug 模式全部启用（只排除上面的）
+         ========================================= -->
+
+    <!-- CORRECTNESS: NPE、无限递归、错误比较 → 维度9(逻辑错误) -->
+    <!-- SECURITY: SQL注入、XSS → 维度5(安全检查) -->
+    <!-- PERFORMANCE: 未使用字段、装箱 → 维度10(性能) -->
+    <!-- MT_CORRECTNESS: 同步问题 → 维度11(线程安全) -->
+    <!-- BAD_PRACTICE: equals/hashcode → 维度6(最佳实践) -->
+
+    <!-- 默认：所有 Bug 模式都报告（排除上面显式排除的） -->
+    <Match>
+        <Bug category="CORRECTNESS"/>
+    </Match>
+    <Match>
+        <Bug category="SECURITY"/>
+    </Match>
+    <Match>
+        <Bug category="PERFORMANCE"/>
+    </Match>
+    <Match>
+        <Bug category="MT_CORRECTNESS"/>
+    </Match>
+    <Match>
+        <Bug category="BAD_PRACTICE"/>
+    </Match>
+</FindBugsFilter>

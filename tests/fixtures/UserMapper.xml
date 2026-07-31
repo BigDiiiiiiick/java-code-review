@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.UserMapper">
+
+    <!-- 不良示例：使用 ${} 存在 SQL 注入风险 -->
+    <select id="findByDynamicColumn" resultType="com.example.model.User">
+        SELECT * FROM t_user WHERE ${columnName} = #{value}
+    </select>
+
+    <!-- 不良示例：WHERE 1=1 反模式 -->
+    <select id="searchWithOneEqualsOne" resultType="com.example.model.User">
+        SELECT * FROM t_user
+        WHERE 1=1
+        <if test="name != null">
+            AND name = #{name}
+        </if>
+    </select>
+
+    <!-- 正确示例：使用 #{} 和 where 标签 -->
+    <select id="searchGood" resultType="com.example.model.User">
+        SELECT id, name, email FROM t_user
+        <where>
+            <if test="name != null">
+                AND name = #{name}
+            </if>
+        </where>
+    </select>
+
+</mapper>

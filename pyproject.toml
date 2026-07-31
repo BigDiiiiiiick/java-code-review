@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "java-code-review"
+version = "1.0.0"
+description = "Java 代码评审工具 — 独立于项目的代码质量检查平台"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "pltbls team"}
+]
+keywords = ["java", "code-review", "static-analysis", "pmd", "spotbugs", "quality"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Quality Assurance",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.6",
+    "Programming Language :: Python :: 3.7",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Java",
+    "License :: OSI Approved :: MIT License",
+]
+requires-python = ">=3.6"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov",
+]
+ast = []
+
+[project.scripts]
+jcr = "jcr.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/pltbls/java-code-review"
+Repository = "https://github.com/pltbls/java-code-review"
+Issues = "https://github.com/pltbls/java-code-review/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = ["-v", "--tb=short", "--strict-markers"]

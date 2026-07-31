@@ -1,0 +1,8 @@
+{
+  "version": "1",
+  "description": "误报过滤规则 — precheck.py 启动时自动加载匹配则静默跳过",
+  "_comment": "patterns 使用 glob 匹配，suppressed 精确匹配 file+line",
+
+  "patterns": [],
+  "suppressed": []
+}

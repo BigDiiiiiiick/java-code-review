@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/content}">
+<head>
+    <title>Test Page</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <!-- 不良示例：th:utext 存在 XSS 风险 -->
+        <div th:utext="${userInput}"></div>
+
+        <!-- 不良示例：内联事件处理器 -->
+        <button onclick="deleteItem()">删除</button>
+
+        <!-- 正确示例：th:text 自动转义 -->
+        <div th:text="${userInput}"></div>
+    </div>
+</body>
+</html>
