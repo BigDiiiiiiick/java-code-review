@@ -66,7 +66,7 @@ jcr scan --diff baseline.json --dir src/main/java/
 | `jcr track trends` | 查看问题趋势 |
 | `jcr dashboard` | 代码质量趋势面板 |
 | `jcr setup` | 安装 AST 依赖（PMD + SpotBugs） |
-| `jcr init` | 为当前项目生成 .code-review-config.json |
+| `jcr init` | 生成 .code-review-config.json + Claude Code Skill（自动） |
 | `jcr status` | 查看工具状态 |
 
 ## 配置
@@ -150,7 +150,15 @@ jcr check --strict --staged
 
 ## 与 Claude Code 集成
 
-将 `skills/code-review.md` 复制到目标项目的 `.claude/skills/code-review/SKILL.md`，即可通过 `/code-review` 命令获得 LLM 深度语义分析。
+运行 `jcr init` 即可自动生成 Claude Code Skill 文件到 `.claude/skills/code-review/SKILL.md`，无需手动操作。
+
+之后在 Claude Code 中使用 `/code-review` 命令即可获得 LLM 深度语义分析。
+
+如果只想单独生成 skill 文件（不生成 config）：
+
+```bash
+jcr init --force   # config 和 skill 均已存在时仍需 --force 才会覆盖
+```
 
 ## 目录结构
 
@@ -158,6 +166,8 @@ jcr check --strict --staged
 java-code-review/
 ├── src/jcr/                    # Python 包
 │   ├── checkers/               #   文件类型检查器
+│   │   ├── base.py             #     检查器基类
+│   │   ├── dispatcher.py       #     分发器（按扩展名路由）
 │   │   ├── java.py             #     Java 检查器
 │   │   ├── xml_mapper.py       #     MyBatis XML 检查器
 │   │   ├── html.py             #     HTML/Thymeleaf 检查器
@@ -167,18 +177,21 @@ java-code-review/
 │   │   ├── pmd.py              #     PMD 封装
 │   │   └── spotbugs.py         #     SpotBugs 封装
 │   ├── reporters/              #   报告输出
+│   │   ├── json_reporter.py    #     JSON 格式
+│   │   └── text_reporter.py    #     终端文本格式
 │   ├── config.py               #   配置管理
 │   ├── issue.py                #   问题模板 + 评分模型
 │   ├── false_positives.py      #   误报过滤
 │   ├── vcs.py                  #   VCS 集成 (Git/SVN)
 │   ├── tracker.py              #   问题追踪
 │   ├── dashboard.py            #   趋势面板
-│   └── cli.py                  #   统一 CLI 入口
+│   ├── cli.py                  #   统一 CLI 入口
+│   └── _skill.md               #   内置 Claude Code Skill
 ├── rules/                      # 工具规则文件
 │   ├── pmd_rules.xml
 │   ├── spotbugs_filter.xml
 │   └── false-positive-patterns.json
-├── skills/                     # Claude Code Skill
+├── skills/                     # Claude Code Skill（源文件）
 │   └── code-review.md
 ├── tests/                      # 测试
 └── docs/                       # 文档
