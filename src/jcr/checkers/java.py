@@ -28,39 +28,7 @@ class JavaChecker(BaseChecker):
         'in', 'os', 'is', 'io', 'p0', 'p1', 'k1', 'v1',
     }
 
-    def _find_method_boundaries(self):
-        """查找方法边界，返回 [(start_line, end_line, method_name, param_count), ...]"""
-        methods = []
-        depth = 0
-        method_start = None
-        method_name = None
-        start_depth = 0
-
-        for i, line in enumerate(self.lines):
-            stripped = line.strip()
-            depth += line.count('{') - line.count('}')
-
-            m = re.search(
-                r'\b(public|protected|private)\s+(static\s+)?'
-                r'(\w+(?:<[^>]*>)?)\s+(\w+)\s*\(([^)]*)\)\s*(?:throws\s+\w+(?:\s*,\s*\w+)*)?\s*\{',
-                stripped
-            )
-            if m and method_start is None:
-                method_name = m.group(4)
-                params = m.group(5).strip()
-                # param_count 仅在后续 _check_methods 中使用
-                method_start = i
-                start_depth = depth
-
-            if method_start is not None and depth == start_depth - 1:
-                methods.append((method_start + 1, i + 1, method_name, 0))
-                method_start = None
-                method_name = None
-
-        return methods
-
     def check(self):
-        self._check_file_length()
         self._check_class_name()
         self._check_methods()
         self._check_empty_catch()
@@ -73,13 +41,6 @@ class JavaChecker(BaseChecker):
         self._check_bad_variable_names()
         return self.issues
 
-    def _check_file_length(self):
-        cfg = jcr_config.load_config()
-        limit = cfg['thresholds'].get('max_file_lines', 500)
-        if len(self.lines) > limit:
-            self.add_issue('file_too_long', 1,
-                           f'文件共 {len(self.lines)} 行，超过 {limit} 行阈值，建议拆分')
-
     def _check_class_name(self):
         m = re.search(r'\bpublic\s+class\s+(\w+)', self.content)
         if m:
@@ -91,9 +52,7 @@ class JavaChecker(BaseChecker):
     def _check_methods(self):
         cfg = jcr_config.load_config()
         max_params = cfg['thresholds'].get('max_params', 5)
-        max_ml = cfg['thresholds'].get('max_method_lines', 80)
 
-        # 方法声明级别的检查
         for i, line in enumerate(self.lines):
             if not self.is_relevant_line(i + 1):
                 continue
@@ -123,13 +82,6 @@ class JavaChecker(BaseChecker):
                     if len(param_parts) > max_params:
                         self.add_issue('too_many_params', i + 1,
                                        f'方法 "{method_name}" 有 {len(param_parts)} 个参数，超过 {max_params} 个')
-
-        # 方法长度检查
-        for start, end, name, _params in self._find_method_boundaries():
-            method_lines = end - start
-            if method_lines > max_ml:
-                self.add_issue('method_too_long', start,
-                               f'方法 "{name}" 共 {method_lines} 行，超过 {max_ml} 行阈值')
 
     def _check_empty_catch(self):
         for i, line in enumerate(self.lines):

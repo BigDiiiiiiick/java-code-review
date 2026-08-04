@@ -15,8 +15,7 @@ class TestConfigLoading:
         """无配置文件时使用默认值"""
         reset_config()
         cfg = load_config()
-        assert cfg['thresholds']['max_file_lines'] == 500
-        assert cfg['thresholds']['max_method_lines'] == 80
+        assert cfg['thresholds']['max_params'] == 5
         assert cfg['packages']['mapper_pattern'] == 'mapper'
 
     def test_config_caching(self):
@@ -40,7 +39,7 @@ class TestConfigLoading:
         ) as f:
             json.dump({
                 'packages': {'mapper_pattern': 'com.custom.mapper'},
-                'thresholds': {'max_file_lines': 300},
+                'thresholds': {'max_params': 8},
                 'checks': {'sql_injection': False},
             }, f)
             tmp_path = f.name
@@ -48,7 +47,7 @@ class TestConfigLoading:
         try:
             cfg = load_config(tmp_path)
             assert cfg['packages']['mapper_pattern'] == 'com.custom.mapper'
-            assert cfg['thresholds']['max_file_lines'] == 300
+            assert cfg['thresholds']['max_params'] == 8
             assert cfg['checks']['sql_injection'] is False
             # 未指定的保持默认
             assert cfg['checks']['empty_catch'] is True

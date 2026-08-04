@@ -25,8 +25,6 @@ DEFAULTS = {
         'service_keyword': 'service',
     },
     'thresholds': {
-        'max_file_lines': 500,
-        'max_method_lines': 80,
         'max_params': 5,
     },
     'checks': {
