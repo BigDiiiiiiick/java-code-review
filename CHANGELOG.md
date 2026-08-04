@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0] — 2026-08-04
+
+### Added
+- `jcr init` 自动生成 Claude Code Skill 文件（`.claude/skills/code-review/SKILL.md`）
+- `--force` 选项可强制覆盖已有的 skill 文件
+- 内置 `_skill.md` 随 pip 包分发，安装后无需手动下载
+
 ## [1.0.1] — 2026-08-04
 
 ### Fixed

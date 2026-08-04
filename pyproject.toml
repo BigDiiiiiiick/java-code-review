@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "java-code-review"
-version = "1.0.1"
+version = "1.1.0"
 description = "Java 代码评审工具 — 独立于项目的代码质量检查平台"
 readme = "README.md"
 license = {text = "MIT"}
@@ -49,6 +49,9 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+jcr = ["_skill.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

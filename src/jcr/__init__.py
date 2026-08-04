@@ -14,4 +14,4 @@ Java Code Review — 独立于项目的 Java 代码质量检查平台
     jcr init                               # 为当前项目生成配置
 """
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"

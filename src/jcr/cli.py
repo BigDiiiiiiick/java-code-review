@@ -450,6 +450,57 @@ def cmd_setup(args):
 # init — 项目配置初始化
 # ============================================================
 
+def _find_skill_md():
+    """查找 skill 文件内容
+
+    按优先级尝试：
+        1. 包目录下的 _skill.md（pip install 安装后）
+        2. 项目根目录的 skills/code-review.md（开发模式 pip install -e .）
+    """
+    # 方式一：包内置文件
+    pkg_dir = Path(__file__).parent
+    skill_path = pkg_dir / '_skill.md'
+    if skill_path.exists():
+        return skill_path.read_text(encoding='utf-8')
+
+    # 方式二：项目根目录（开发安装）
+    repo_skill = pkg_dir.parent.parent / 'skills' / 'code-review.md'
+    if repo_skill.exists():
+        return repo_skill.read_text(encoding='utf-8')
+
+    # 方式三：相对于 cwd
+    cwd_skill = Path(os.getcwd()) / 'skills' / 'code-review.md'
+    if cwd_skill.exists():
+        return cwd_skill.read_text(encoding='utf-8')
+
+    return None
+
+
+def _install_skill(target_dir, force=False):
+    """将 Claude Code Skill 写入目标项目
+
+    Args:
+        target_dir: 目标项目根目录
+        force: 是否覆盖已存在的 skill 文件
+    """
+    skill_content = _find_skill_md()
+    if skill_content is None:
+        return  # skill 文件不可用，静默跳过
+
+    skill_dir = Path(target_dir) / '.claude' / 'skills' / 'code-review'
+    skill_path = skill_dir / 'SKILL.md'
+
+    if skill_path.exists() and not force:
+        print(f'\n⚠️  Skill 文件已存在: {skill_path}')
+        print('   使用 --force 强制覆盖')
+        return
+
+    os.makedirs(skill_dir, exist_ok=True)
+    skill_path.write_text(skill_content, encoding='utf-8')
+    print(f'\n✅ Claude Code Skill 已生成: {skill_path}')
+    print(f'   在 Claude Code 中使用 /code-review 即可调用')
+
+
 def cmd_init(args):
     """为当前项目生成默认配置"""
     cwd = os.getcwd()
@@ -525,6 +576,9 @@ def cmd_init(args):
     print()
     print(f'   请检查配置并根据需要修改')
     print(f'   然后运行: jcr scan --dir src/main/java/')
+
+    # 同时生成 Claude Code Skill 文件
+    _install_skill(cwd, force=args.force)
     return 0
 
 
