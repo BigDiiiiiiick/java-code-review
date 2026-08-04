@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.1] — 2026-08-04
+
+### Fixed
+- `HtmlChecker`: 修复 `\bon\w+` 正则误报——`data-on*` 自定义属性不再被标记为内联事件
+- `dispatcher`: 修复 `.xml` 文件在预过滤和分析阶段各被打开一次 `is_mapper_xml()`，现复用检查器类避免重复 I/O
+
+### Changed
+- `HtmlChecker.check()`: 两次遍历合并为一次；新增 `<!-- -->` 注释块过滤
+- `dispatcher.analyze_files()`: 提取 `_report_progress()` / `_report_done()` 统一进度报告
+- `dispatcher`: `import sys` 去重（5 处 → 文件顶部 1 处）
+- `dispatcher`: `future.result()` 增加异常保护，单个文件失败不影响整批扫描
+- `dispatcher`: `future_map` 字典改列表（value 未被使用）
+
 ## [1.0.0] — 2026-07-31
 
 ### Added

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "java-code-review"
-version = "1.0.0"
+version = "1.0.1"
 description = "Java 代码评审工具 — 独立于项目的代码质量检查平台"
 readme = "README.md"
 license = {text = "MIT"}
