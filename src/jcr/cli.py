@@ -481,120 +481,150 @@ def _install_skill(target_dir, force=False):
 
     Args:
         target_dir: 目标项目根目录
-        force: 是否覆盖已存在的 skill 文件
+        force: 是否跳过确认直接覆盖
 
     Returns:
         bool: 是否实际写入了 skill 文件
     """
     skill_content = _find_skill_md()
     if skill_content is None:
-        return False  # skill 文件不可用，静默跳过
+        return False
 
     skill_dir = Path(target_dir) / '.claude' / 'skills' / 'code-review'
     skill_path = skill_dir / 'SKILL.md'
 
-    if skill_path.exists() and not force:
-        print(f'\n⚠️  Skill 文件已存在: {skill_path}')
-        print('   使用 --force 强制覆盖')
-        return False
+    if skill_path.exists():
+        if not _confirm_overwrite(str(skill_path), force=force):
+            print('   已跳过\n')
+            return False
 
     os.makedirs(skill_dir, exist_ok=True)
     skill_path.write_text(skill_content, encoding='utf-8')
-    print(f'\n✅ Claude Code Skill 已生成: {skill_path}')
-    print(f'   在 Claude Code 中使用 /code-review 即可调用')
+    print(f'✅ Claude Code Skill 已生成: {skill_path}')
+    print(f'   在 Claude Code 中使用 /code-review 即可调用\n')
     return True
+
+
+def _confirm_overwrite(path, force=False):
+    """询问用户是否覆盖已存在的文件
+
+    Args:
+        path: 文件路径
+        force: 已设置 --force 时直接返回 True
+
+    Returns:
+        bool: True=覆盖, False=跳过
+    """
+    if force:
+        return True
+    print(f'⚠️  文件已存在: {path}')
+    try:
+        answer = input('   是否覆盖? (y/N): ').strip().lower()
+        return answer in ('y', 'yes')
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return False
 
 
 def cmd_init(args):
     """为当前项目生成默认配置 + Claude Code Skill 文件
 
-    config 和 skill 独立处理——config 已存在不影响 skill 生成，反之亦然。
+    config 和 skill 独立处理——每个文件存在时单独询问是否覆盖。
+    --force 跳过所有询问，直接覆盖。
     """
     cwd = os.getcwd()
+    anything_done = False
 
     # ── 生成配置 ──
     config_path = os.path.join(cwd, '.code-review-config.json')
-    config_written = False
 
-    if os.path.exists(config_path) and not args.force:
-        print(f'⚠️  配置文件已存在: {config_path}')
-        print('   使用 --force 强制覆盖')
+    if os.path.exists(config_path):
+        if not _confirm_overwrite(config_path, force=args.force):
+            print('   已跳过\n')
+        else:
+            _write_config(cwd, config_path)
+            anything_done = True
     else:
-        # 自动检测项目结构
-        src_dir = os.path.join(cwd, 'src', 'main', 'java')
-        mapper_pkg = 'mapper'
-        ctrl_keyword = 'controller'
-        svc_keyword = 'service'
-
-        if os.path.exists(src_dir):
-            import glob as _glob
-            mapper_files = _glob.glob(os.path.join(src_dir, '**', '*Mapper.java'), recursive=True)
-            if mapper_files:
-                first = mapper_files[0]
-                rel = os.path.relpath(first, src_dir)
-                pkg = os.path.dirname(rel).replace(os.sep, '.')
-                if pkg:
-                    mapper_pkg = pkg
-
-        config = {
-            '_comment': 'Java Code Review 配置文件 — 由 jcr init 自动生成',
-            'project': {
-                'name': os.path.basename(cwd),
-                'java_version': '8',
-            },
-            'packages': {
-                'mapper_pattern': mapper_pkg,
-                'controller_keyword': ctrl_keyword,
-                'service_keyword': svc_keyword,
-            },
-            'thresholds': {
-                'max_file_lines': 500,
-                'max_method_lines': 80,
-                'max_params': 5,
-            },
-            'checks': {
-                'controller_import_mapper': True,
-                'service_missing_transactional': True,
-                'return_null': True,
-                'system_out_print': True,
-                'hardcoded_values': True,
-                'commented_code': True,
-                'short_variable_names': True,
-                'empty_catch': True,
-                'sql_injection': True,
-                'select_star': True,
-                'where_one_one': True,
-                'xss_th_utext': True,
-                'inline_event_handler': True,
-            },
-            'excluded_short_names': [
-                'id', 'no', 'ok', 'i', 'j', 'k', 'x', 'y', 'z',
-                'sb', 'dt', 'vo', 'dto', 'bo', 'po', 'e', 'ex',
-                'in', 'os', 'is', 'io',
-            ],
-        }
-
-        with open(config_path, 'w', encoding='utf-8') as f:
-            json.dump(config, f, ensure_ascii=False, indent=2)
-
-        print(f'✅ 配置文件已生成: {config_path}')
-        print(f'   自动检测:')
-        print(f'     Mapper 包: {mapper_pkg}')
-        print(f'     Controller 关键字: {ctrl_keyword}')
-        print(f'     Service 关键字: {svc_keyword}')
-        print()
-        print(f'   请检查配置并根据需要修改')
-        print(f'   然后运行: jcr scan --dir src/main/java/')
-        config_written = True
+        _write_config(cwd, config_path)
+        anything_done = True
 
     # ── 生成 Skill（独立于 config）──
     skill_written = _install_skill(cwd, force=args.force)
+    if skill_written:
+        anything_done = True
 
-    # 什么都没生成时给个提示
-    if not config_written and not skill_written:
-        print('\n💡 所有文件均已就绪，使用 --force 强制覆盖')
+    if not anything_done:
+        print('💡 未做任何更改')
 
     return 0
+
+
+def _write_config(cwd, config_path):
+    """写入配置文件"""
+    src_dir = os.path.join(cwd, 'src', 'main', 'java')
+    mapper_pkg = 'mapper'
+    ctrl_keyword = 'controller'
+    svc_keyword = 'service'
+
+    if os.path.exists(src_dir):
+        import glob as _glob
+        mapper_files = _glob.glob(os.path.join(src_dir, '**', '*Mapper.java'), recursive=True)
+        if mapper_files:
+            first = mapper_files[0]
+            rel = os.path.relpath(first, src_dir)
+            pkg = os.path.dirname(rel).replace(os.sep, '.')
+            if pkg:
+                mapper_pkg = pkg
+
+    config = {
+        '_comment': 'Java Code Review 配置文件 — 由 jcr init 自动生成',
+        'project': {
+            'name': os.path.basename(cwd),
+            'java_version': '8',
+        },
+        'packages': {
+            'mapper_pattern': mapper_pkg,
+            'controller_keyword': ctrl_keyword,
+            'service_keyword': svc_keyword,
+        },
+        'thresholds': {
+            'max_file_lines': 500,
+            'max_method_lines': 80,
+            'max_params': 5,
+        },
+        'checks': {
+            'controller_import_mapper': True,
+            'service_missing_transactional': True,
+            'return_null': True,
+            'system_out_print': True,
+            'hardcoded_values': True,
+            'commented_code': True,
+            'short_variable_names': True,
+            'empty_catch': True,
+            'sql_injection': True,
+            'select_star': True,
+            'where_one_one': True,
+            'xss_th_utext': True,
+            'inline_event_handler': True,
+        },
+        'excluded_short_names': [
+            'id', 'no', 'ok', 'i', 'j', 'k', 'x', 'y', 'z',
+            'sb', 'dt', 'vo', 'dto', 'bo', 'po', 'e', 'ex',
+            'in', 'os', 'is', 'io',
+        ],
+    }
+
+    with open(config_path, 'w', encoding='utf-8') as f:
+        json.dump(config, f, ensure_ascii=False, indent=2)
+
+    print(f'✅ 配置文件已生成: {config_path}')
+    print(f'   自动检测:')
+    print(f'     Mapper 包: {mapper_pkg}')
+    print(f'     Controller 关键字: {ctrl_keyword}')
+    print(f'     Service 关键字: {svc_keyword}')
+    print()
+    print(f'   请检查配置并根据需要修改')
+    print(f'   然后运行: jcr scan --dir src/main/java/')
 
 
 # ============================================================
