@@ -9,6 +9,7 @@
 - **11 维度评分系统**：加权平均 + 硬性阻断规则
 - **VCS 集成**：Git / SVN 双支持，自动检测变更文件
 - **问题追踪**：生命周期管理 + 趋势可视化
+- **调用图提取**：纯正则解析方法声明与调用关系，JSON 报告含 `call_graph` 字段
 - **CI/CD 友好**：JSON 输出、退出码、--strict 模式
 - **跨平台**：Windows / Linux / macOS
 
@@ -26,19 +27,19 @@ pip install java-code-review
 # 为当前项目生成配置
 jcr init
 
-# 完整检查（默认：正则 + AST）
-jcr scan --with-ast --dir src/main/java/
-
-# 快速检查（仅正则，适合提交前轻量自检）
+# 完整检查（默认：正则 + AST + 调用图）
 jcr scan --dir src/main/java/
 
+# 快速检查（仅正则，适合提交前轻量自检）
+jcr scan --quick --dir src/main/java/
+
 # 仅检查 VCS 变更文件
-jcr scan --changed --with-ast
+jcr scan --changed
 
 # 提交前阻断检查
-jcr check --strict --with-ast
+jcr check --strict
 
-# 安装 AST 依赖（首次使用 --with-ast 时自动触发）
+# 安装 AST 依赖（首次执行完整检查时自动触发）
 jcr setup
 ```
 
@@ -55,11 +56,21 @@ jcr scan --stats --changed
 jcr scan --diff baseline.json --dir src/main/java/
 ```
 
+JSON 报告包含 `call_graph` 字段，提供三种视图：
+
+| 视图 | 说明 |
+|------|------|
+| `method_defs` | 方法声明 → 签名、文件位置 |
+| `callees` | 方法声明 → 它调用了哪些方法 |
+| `callers` | 方法声明 → 被哪些方法调用 |
+
+供 LLM / CI 消费，用于影响范围分析，无需编译即可获取全项目调用关系。
+
 ## 命令参考
 
 | 命令 | 说明 |
 |------|------|
-| `jcr scan [files]` | 扫描文件（默认完整模式，加 `--with-ast`；`--quick` 跳过 AST） |
+| `jcr scan [files]` | 扫描文件（默认正则 + AST + 调用图；`--quick` 跳过 AST） |
 | `jcr check` | 提交前检查（VCS 自动检测） |
 | `jcr track init` | 初始化问题追踪数据库 |
 | `jcr track scan` | 扫描并追踪问题变化 |
@@ -82,8 +93,6 @@ jcr scan --diff baseline.json --dir src/main/java/
     "service_keyword": "service"
   },
   "thresholds": {
-    "max_file_lines": 500,
-    "max_method_lines": 80,
     "max_params": 5
   },
   "checks": {
@@ -175,7 +184,8 @@ java-code-review/
 │   ├── engines/                #   AST 引擎
 │   │   ├── setup.py            #     自动下载器
 │   │   ├── pmd.py              #     PMD 封装
-│   │   └── spotbugs.py         #     SpotBugs 封装
+│   │   ├── spotbugs.py         #     SpotBugs 封装
+│   │   └── callgraph.py        #     调用图提取（纯正则）
 │   ├── reporters/              #   报告输出
 │   │   ├── json_reporter.py    #     JSON 格式
 │   │   └── text_reporter.py    #     终端文本格式
