@@ -136,9 +136,12 @@ def cmd_scan(args):
         issues = _diff_issues(issues, args.diff, args.quiet)
         stats['total_issues'] = len(issues)
 
+    # 提取调用图（默认启用）
+    call_graph = _extract_call_graph(files, quiet=args.quiet)
+
     # 输出
     if args.json_output:
-        output_json_report(issues, stats, args.json_output)
+        output_json_report(issues, stats, args.json_output, call_graph=call_graph)
     elif args.stats:
         from .reporters.text_reporter import generate_summary_json
         print(generate_summary_json(issues, stats))
@@ -218,6 +221,27 @@ def _merge_issue_lists(regex_issues, ast_issues):
             merged.append(iss)
 
     return merged
+
+
+def _extract_call_graph(files, quiet=False):
+    """提取 Java 文件的调用关系图（纯正则，默认启用）"""
+    from .engines.callgraph import extract_call_graph
+
+    java_files = [f for f in files if f.endswith('.java')]
+    if not java_files:
+        return None
+
+    if not quiet:
+        print(f'\n🔗 提取调用关系... ({len(java_files)} 个 Java 文件)')
+
+    graph = extract_call_graph(java_files)
+
+    if not quiet:
+        method_count = len(graph.get('method_defs', {}))
+        call_count = sum(len(v) for v in graph.get('callees', {}).values())
+        print(f'   方法: {method_count} | 调用边: {call_count}')
+
+    return graph
 
 
 def _diff_issues(issues, baseline_path, quiet=False):

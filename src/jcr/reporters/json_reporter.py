@@ -7,13 +7,14 @@ import json
 from collections import defaultdict
 
 
-def output_json(issues, stats, filepath=None):
+def output_json(issues, stats, filepath=None, call_graph=None):
     """输出 LLM 友好的 JSON 格式
 
     Args:
         issues: 问题列表
         stats: 统计信息
         filepath: 输出文件路径（可选，不指定则返回 JSON 字符串）
+        call_graph: 调用图数据（可选），包含 method_defs/callees/callers
 
     Returns:
         str: JSON 字符串
@@ -41,6 +42,9 @@ def output_json(issues, stats, filepath=None):
         'hard_blocks': [iss for iss in issues if iss['severity'] == 'critical'],
         'issues_by_dimension': {str(k): v for k, v in sorted(by_dimension.items())},
         'all_issues': issues,
+        'call_graph': call_graph if call_graph is not None else {
+            'method_defs': {}, 'callees': {}, 'callers': {},
+        },
     }
 
     json_str = json.dumps(output, ensure_ascii=False, indent=2)

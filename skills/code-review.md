@@ -54,15 +54,30 @@ jcr scan --json-output issues.json <待评审的文件>
 - `hard_blocks`：所有 Critical 问题（直接作为阻断项）
 - `issues_by_dimension`：按维度分组的问题列表
 - `summary`：按严重程度的统计
+- `call_graph`：方法调用关系图（`method_defs` / `callees` / `callers`），用于跨层调用链追踪
 
 **LLM 聚焦于脚本无法完成的语义分析：**
 - 逻辑错误（if 条件、边界、死循环等）
-- 线程安全问题（需要追踪调用链）
-- 循环内数据库查询（需要确认方法签名）
+- 线程安全问题（需要追踪调用链，使用 `call_graph.callers` 追踪调用者）
+- 循环内数据库查询（使用 `call_graph.callees` 确认方法签名是否为 Mapper/DAO 调用）
 - 安全检查中的 XSS 数据流分析
 - 检查脚本结果中的问题，复核有效性
 
 **将脚本发现的 Mechanical Findings 直接纳入最终报告的问题列表。**
+
+### 调用图（call_graph）
+
+`call_graph` 提供代码的调用关系，包含三个字段：
+- `method_defs`：`{qname: {file, line, params}}` — 方法声明信息
+- `callees`：`{qname: [callee_name, ...]}` — 每个方法调用了谁
+- `callers`：`{callee_name: [caller_qname, ...]}` — 每个方法被谁调用
+
+审查时利用调用图：
+- **架构分层（维度2）**：检查 Controller → Service → Mapper 调用链是否合规
+- **N+1 查询（维度10）**：在 `callees` 中确认循环体内是否调用了 Mapper 方法
+- **死代码（维度8）**：`callers` 为空的方法可能是未使用代码
+- **修改影响分析**：改了方法签名后，通过 `callers` 确认所有调用者是否已适配
+- **NPE 追踪（维度9）**：通过 `callees` 追踪返回值的使用链
 
 ## 检查清单
 
