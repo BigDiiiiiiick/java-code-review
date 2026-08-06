@@ -26,17 +26,17 @@ pip install java-code-review
 # 为当前项目生成配置
 jcr init
 
-# 扫描整个源码目录
-jcr scan --dir src/main/java/
-
-# 仅检查 VCS 变更文件（提交前）
-jcr scan --changed
-
-# 完整检查（正则 + AST）
+# 完整检查（默认：正则 + AST）
 jcr scan --with-ast --dir src/main/java/
 
+# 快速检查（仅正则，适合提交前轻量自检）
+jcr scan --dir src/main/java/
+
+# 仅检查 VCS 变更文件
+jcr scan --changed --with-ast
+
 # 提交前阻断检查
-jcr check --strict
+jcr check --strict --with-ast
 
 # 安装 AST 依赖（首次使用 --with-ast 时自动触发）
 jcr setup
@@ -59,7 +59,7 @@ jcr scan --diff baseline.json --dir src/main/java/
 
 | 命令 | 说明 |
 |------|------|
-| `jcr scan [files]` | 扫描文件，执行代码检查 |
+| `jcr scan [files]` | 扫描文件（默认完整模式，加 `--with-ast`；`--quick` 跳过 AST） |
 | `jcr check` | 提交前检查（VCS 自动检测） |
 | `jcr track init` | 初始化问题追踪数据库 |
 | `jcr track scan` | 扫描并追踪问题变化 |

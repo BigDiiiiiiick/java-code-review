@@ -12,12 +12,14 @@ allowed-tools: Read, Glob, Grep, Write
 
 在开始 LLM 分析之前，**必须先**运行预处理脚本执行机械性检查：
 
-```bash
-# 快速模式（仅正则，秒级）：适合提交前轻量检查
-jcr scan --json-output issues.json <待评审的文件>
+**默认使用完整模式。** 仅当用户明确指定 `--quick` 时才使用快速模式。
 
-# 完整模式（正则 + AST，分钟级）：适合 PR 审查
+```bash
+# 完整模式（默认）：正则 + AST（PMD + SpotBugs），分钟级
 jcr scan --with-ast --json-output issues.json <待评审的文件>
+
+# 快速模式（--quick）：仅正则，秒级，适合提交前轻量自检
+jcr scan --json-output issues.json <待评审的文件>
 ```
 
 ### 正则引擎检查项（零外部依赖）
